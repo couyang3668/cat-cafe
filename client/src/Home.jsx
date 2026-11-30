@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -11,6 +11,8 @@ import './index.css';
 import TextField from '@mui/material/TextField';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 
 const formatTime = (seconds) => {
     const hrs = Math.floor(seconds/3600);
@@ -21,6 +23,13 @@ const formatTime = (seconds) => {
     const formatSecs = secs < 10 ? "0".concat(secs): String(secs);
     return `${formatHrs}:${formatMins}:${formatSecs}`;
 }
+const tracks = [
+    {id: 'cafe', label: "Cafe vibes", file: '/music/sfx/music_for_videos-cafe-music-163375.mp3'},
+    {id: 'firstLofi', label: 'Sleepy cat', file: '/music/sfx/lofi_hour-sleepy-cat-118974.mp3'},
+    {id : 'whiteNoise', label: "White noise", file: '/music/sfx/marlowemusic-white-noise-588898.mp3'},
+    {id: 'secondLofi', label: "Summer rain lofi", file: '/music/sfx/soulprodmusic-summer-rain-145157.mp3'},
+    {id: 'thirdLofi', label: 'Tokyo Lofi', file: "/music/sfx/zephiramusic-tokyo-lofi-604786.mp3"}
+]
 
 export default function Home({username, token, initialBeans, onLogout}) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -36,6 +45,10 @@ export default function Home({username, token, initialBeans, onLogout}) {
     const[secondsLeft, setSecondsLeft] = useState(0); //displaying how much time left
     const[brewDuration, setBrewDuration] = useState(0); //in seconds
     const[toast, setToast] = useState({open: false, message: ''});
+    const[selectedSong, setSelectedSong] = useState(tracks[0].id);
+    const audioRef = useRef(null); //audio player
+    const[isMuted, setIsMuted] = useState(false);
+
 
     const[selectedBrew, setSelectedBrew] = useState("affogato");
     const[showLogout, setShowLogout] = useState(false);
@@ -44,10 +57,14 @@ export default function Home({username, token, initialBeans, onLogout}) {
     const handleBrew = () => {
         const totalTime = hours * 3600 + minutes * 60 + seconds;
         if (totalTime <= 0) return;  //check if valid time
+        if (!isMuted) {
+            playMusic(selectedSong);
+        }
         setSecondsLeft(totalTime);
         setBrewDuration(totalTime);
         setEndTime(Date.now() + totalTime * 1000);
         setIsBrewing(true);
+
     };
 
     const saveSession = async (completed) => {
@@ -73,12 +90,23 @@ export default function Home({username, token, initialBeans, onLogout}) {
             });
         }
     };
+    //plays select song
+    const playMusic = (trackId) => {
+        const song = tracks.find((track) => track.id === trackId);
+        audioRef.current.src = song.file; 
+        audioRef.current.play();
+    }
+    const stopMusic = () => {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+    }
 
     const handleComplete = async() => {
         setIsBrewing(false);
         //reward: plus 10 beans per study hr 
         // setBeans((bean) => bean + Math.floor((brewDuration/3600)*10));
         saveSession(true);
+        stopMusic();
 
     };
     const handleGiveUp = () => {
@@ -86,6 +114,7 @@ export default function Home({username, token, initialBeans, onLogout}) {
         setSecondsLeft(0);
         setEndTime(null);
         saveSession(false);
+        stopMusic();
     };
 
     useEffect(()=> {
@@ -109,6 +138,15 @@ export default function Home({username, token, initialBeans, onLogout}) {
         }
     }, [isBrewing, endTime]); //runs again when these values change
 
+    useEffect(() => {
+        const music = new Audio();
+        music.loop = true;
+        music.volume = 1.0;
+        audioRef.current = music;
+        return () => {
+            music.pause();
+        }
+    }, [])
    return (
   <Box
     sx={{
@@ -132,6 +170,23 @@ export default function Home({username, token, initialBeans, onLogout}) {
         alt="Cup of coffee"
         sx={{ width: '280px', maxWidth: '80%' }}
     />
+    {/*choosing songs to play*/}
+    <Select
+        size="small"                                  
+        value = {selectedSong}                          
+        onChange = {(event) => setSelectedSong(event.target.value)}  
+        sx = {{ 
+            minWidth: '140px'
+        }}                   
+        disabled = {isBrewing}
+    >
+    {/* one menu choice for each song in list */}
+    {tracks.map((song) => (
+        <MenuItem key={song.id} value={song.id}>  
+            {song.label}                         
+        </MenuItem>
+    ))}
+    </Select>
     {/*Timer inputs: hidden when brewing*/}
     {!isBrewing && (
         <Box sx = {{
