@@ -13,6 +13,7 @@ db.once('open', () => {
 })
 
 const User = require('./models/User.js');
+const Session = require('./models/Session.js');
 const express = require('express');
 const path = require('path');
 
@@ -71,7 +72,7 @@ app.post('/api/login', async(req, res) => {
       process.env.JWT_SECRET, //secret: signature from JWT_SECRET from .env
       {expiresIn: '7d'} //options: expiration date
     );
-    res.json({loginToken, username: targetUser.username});
+    res.json({loginToken, username: targetUser.username, beans: targetUser.beans});
   }
   catch(err){
     console.error(err);
@@ -80,9 +81,8 @@ app.post('/api/login', async(req, res) => {
     });
   }
 })
-
-//receives and checks token
-app.get('/api/me', async(req, res) => {
+//receives and check token
+function requireAuth(req, res, next) {
   try {
     const credentials = req.headers.authorization;
     if (!credentials || !credentials.startsWith('Bearer ')) { //no header or header doesn't start with Bearer
@@ -94,11 +94,61 @@ app.get('/api/me', async(req, res) => {
     if (!decodedToken) {
       return res.status(401).json({message: "Expired or invalid token."});
     }
-    res.json({username: decodedToken.username});
+    req.userId = decodedToken.id; //copy verified token's id to request handler
+    next(); // pass request along to next functionn
   }
    catch(err){
     console.error(err);
     res.status(401).json({message: "Expired or invalid token."});
+  }
+}
+//gets logged-in user's info
+app.get('/api/me', requireAuth, async(req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) { 
+      return res.status(404).json({message: "User not found."});
+    }
+    res.json({username: user.username, beans: user.beans});
+  
+  }
+   catch(err){
+    console.error(err);
+    res.status(500).json({message: "Something went wrong"});
+  }
+})
+
+//save study sess + reward users
+app.post('/api/sessions', requireAuth, async(req, res) => {
+  try {
+    const {duration, completed}= req.body;
+    //if bad input => error
+    if (typeof duration !== 'number' || duration <= 0 || duration > 24 * 3600
+        || typeof completed !== 'boolean') {
+        return res.status(400).json({ message: 'Invalid session data.' });
+    }
+      const beansEarned = completed ? Math.max(1, Math.floor(duration / 60)) : 0;
+      const user = await User.findById(req.userId);
+      if (!user) {
+        return res.status(404).json({message: 'User not found.'})
+      }
+      //save session
+      const session = await new Session({
+        userId: req.userId,
+        duration, 
+        completed,
+        beansEarned,
+      }).save();
+
+         
+      user.beans = user.beans + beansEarned;        
+      await user.save();                              
+
+      res.json({ beans: user.beans, beansEarned });
+  }
+  catch (err){
+    console.error(err);
+    res.status(500).json({message: "Something went wrong"})
   }
 })
 

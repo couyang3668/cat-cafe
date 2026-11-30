@@ -7,6 +7,7 @@ export default function App() {
   const[username, setUsername] = useState('');
   const[token, setToken] = useState(null);
   const[checking, setChecking] = useState(true); //prevents login form from switching to n from logged-in view and login view before we verify user token
+  const[beans, setBeans] = useState(0);
   useEffect(() => {
     //checks if a saved token is still valid and logs the user in if it is
     const verify = async() => {
@@ -28,6 +29,7 @@ export default function App() {
           const data = await res.json();
           setToken(savedToken);
           setUsername(data.username);
+          setBeans(data.beans);
         }
         else { //res.ok == false; rejected token
           localStorage.removeItem('token');
@@ -44,10 +46,11 @@ export default function App() {
     verify();
   }, []); //[] to run once per pg load
 
-  const handleLogin = (token, username) => {
+  const handleLogin = (token, username, beans) => {
     localStorage.setItem('token', token); //save to localStorage
     setToken(token);
     setUsername(username);
+    setBeans(beans);
   }
 
   const handleLogout = () => {
@@ -66,6 +69,6 @@ export default function App() {
   }
   //3rd case: logged in screen
   return (
-   <Home username = {username} onLogout = {handleLogout}/>
+   <Home username = {username} token = {token} initialBeans = {beans} onLogout = {handleLogout}/>
   )
 }

@@ -9,6 +9,8 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import Paper from '@mui/material/Paper';
 import './index.css';
 import TextField from '@mui/material/TextField';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 
 const formatTime = (seconds) => {
     const hrs = Math.floor(seconds/3600);
@@ -20,10 +22,10 @@ const formatTime = (seconds) => {
     return `${formatHrs}:${formatMins}:${formatSecs}`;
 }
 
-export default function Home({username, onLogout}) {
+export default function Home({username, token, initialBeans, onLogout}) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     //user info
-    const [beans, setBeans] = useState(20); //currency earned after each study sess, start with 20
+    const [beans, setBeans] = useState(initialBeans); //currency earned after each study sess, start with 20
     const [isLoggedIn, setIsLoggedIn] = useState(true);
     //brew timer
     const[hours, setHours]= useState(0);
@@ -33,6 +35,7 @@ export default function Home({username, onLogout}) {
     const[endTime, setEndTime] = useState(null); //when session should finish
     const[secondsLeft, setSecondsLeft] = useState(0); //displaying how much time left
     const[brewDuration, setBrewDuration] = useState(0); //in seconds
+    const[toast, setToast] = useState({open: false, message: ''});
 
     const[selectedBrew, setSelectedBrew] = useState("affogato");
     const[showLogout, setShowLogout] = useState(false);
@@ -47,17 +50,43 @@ export default function Home({username, onLogout}) {
         setIsBrewing(true);
     };
 
-    const handleComplete = () => {
+    const saveSession = async (completed) => {
+        //session => server
+        const response = await fetch('/api/sessions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + token,
+            },
+            body: JSON.stringify({ duration: brewDuration, completed: completed }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            setToast({ open: true, message: 'Could not save your session.' });
+            return;
+        }
+        setBeans(data.beans);
+        if (completed) {
+            setToast({
+                open: true,
+                message: `Your affogato is ready! +${data.beansEarned} beans`,
+            });
+        }
+    };
+
+    const handleComplete = async() => {
         setIsBrewing(false);
         //reward: plus 10 beans per study hr 
-        setBeans((bean) => bean + Math.floor((brewDuration/3600)*10));
+        // setBeans((bean) => bean + Math.floor((brewDuration/3600)*10));
+        saveSession(true);
 
-    }
+    };
     const handleGiveUp = () => {
         setIsBrewing(false);
         setSecondsLeft(0);
         setEndTime(null);
-    }
+        saveSession(false);
+    };
 
     useEffect(()=> {
         if (!isBrewing) {
@@ -221,8 +250,33 @@ export default function Home({username, onLogout}) {
                 backgroundColor: '#684B3D',
             },
         }}
-    > <LogoutIcon/> Logout
+    > <LogoutIcon/>  Logout
     </Button>
+    {/*rewards notif*/}
+    <Snackbar
+        open = {toast.open}
+        autoHideDuration = {4000}
+        onClose={() => setToast({ ...toast, open: false })}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+    >
+        <Alert
+        icon = {<PetsIcon fontSize = "inherit" />}
+        onClose = {() => setToast({ ...toast, open: false })}
+        sx={{
+            bgcolor: '#916F5C',
+            color: '#FFFFFF',
+            fontFamily: 'Nunito',
+            fontWeight: 'bold',
+            borderRadius: '20px',
+            boxShadow: '0 4px 12px rgba(63, 29, 14, 0.25)',
+            '& .MuiAlert-icon': { color: '#E6E2D7' },
+        }}
+    >
+        {toast.message}
+    </Alert>
+
+
+    </Snackbar>
   </Box>
  
 );

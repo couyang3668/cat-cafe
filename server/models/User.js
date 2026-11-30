@@ -8,7 +8,11 @@ const UserSchema = new mongoose.Schema({
     passwordHash: {
         type: String,
         required: true,
+    },
+    beans : {
+        type: Number,
+        default: 20
     }
 
-})
+});
 module.exports = mongoose.model('User', UserSchema, 'users');

@@ -62,7 +62,7 @@ export default function Auth({onLogin}) {
                     throw new Error(loginData.message);
                 }
             //login success
-            onLogin(loginData.loginToken, loginData.username);
+            onLogin(loginData.loginToken, loginData.username, loginData.beans);
             }
         
         catch(err){
