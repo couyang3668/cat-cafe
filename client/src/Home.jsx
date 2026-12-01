@@ -6,6 +6,7 @@ import IconButton from '@mui/material/IconButton';
 import MenuIcon from '@mui/icons-material/Menu';
 import PetsIcon from '@mui/icons-material/Pets';
 import LogoutIcon from '@mui/icons-material/Logout';
+import MusicNoteIcon from '@mui/icons-material/MusicNote';
 import Paper from '@mui/material/Paper';
 import './index.css';
 import TextField from '@mui/material/TextField';
@@ -13,6 +14,8 @@ import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
+import LinearProgress from '@mui/material/LinearProgress';
+
 
 const formatTime = (seconds) => {
     const hrs = Math.floor(seconds/3600);
@@ -100,13 +103,19 @@ export default function Home({username, token, initialBeans, onLogout}) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
     }
+    const playDing = () => {
+        const ding = new Audio('/music/sfx/freesound_community-microwave-ding-104123.mp3');
+        ding.volume = 1.0;
+        ding.play();
+    }
 
     const handleComplete = async() => {
         setIsBrewing(false);
         //reward: plus 10 beans per study hr 
         // setBeans((bean) => bean + Math.floor((brewDuration/3600)*10));
-        saveSession(true);
         stopMusic();
+        playDing();
+        saveSession(true);
 
     };
     const handleGiveUp = () => {
@@ -141,7 +150,7 @@ export default function Home({username, token, initialBeans, onLogout}) {
     useEffect(() => {
         const music = new Audio();
         music.loop = true;
-        music.volume = 1.0;
+        music.volume = 0.8;
         audioRef.current = music;
         return () => {
             music.pause();
@@ -170,23 +179,6 @@ export default function Home({username, token, initialBeans, onLogout}) {
         alt="Cup of coffee"
         sx={{ width: '280px', maxWidth: '80%' }}
     />
-    {/*choosing songs to play*/}
-    <Select
-        size="small"                                  
-        value = {selectedSong}                          
-        onChange = {(event) => setSelectedSong(event.target.value)}  
-        sx = {{ 
-            minWidth: '140px'
-        }}                   
-        disabled = {isBrewing}
-    >
-    {/* one menu choice for each song in list */}
-    {tracks.map((song) => (
-        <MenuItem key={song.id} value={song.id}>  
-            {song.label}                         
-        </MenuItem>
-    ))}
-    </Select>
     {/*Timer inputs: hidden when brewing*/}
     {!isBrewing && (
         <Box sx = {{
@@ -240,6 +232,18 @@ export default function Home({username, token, initialBeans, onLogout}) {
             >
                 {formatTime(secondsLeft)}
             </Typography>
+            
+            <LinearProgress
+                variant = "determinate"
+                value={((brewDuration - secondsLeft) / brewDuration) * 100}
+                sx={{
+                    marginTop: '12px',
+                    height: '8px',
+                    borderRadius: '4px',
+                    bgcolor: '#E4CDB0',
+                    '& .MuiLinearProgress-bar': { bgcolor: '#ABBF9B' },
+                }}
+/>
             <Button onClick={handleGiveUp} sx = {{ marginTop: '8px', color: '#916F5C' }}>
                 Trash
             </Button>
@@ -255,13 +259,13 @@ export default function Home({username, token, initialBeans, onLogout}) {
             <Button
                 variant="contained"
                 onClick={handleBrew}
-                sx={{ marginTop: '12px', backgroundColor: '#916F5C' }}
+                sx={{ marginTop: '12px', backgroundColor: '#3F1D0E', color: '#E4CDB0', '&:hover': { backgroundColor: '#A2663C' } }}
             > Brew
             </Button>
         </div>
     )}
 
-    <IconButton
+    {/* <IconButton
             size="large"
             edge="start"
             color="inherit"
@@ -273,36 +277,97 @@ export default function Home({username, token, initialBeans, onLogout}) {
             }}
           >
             <MenuIcon />
-    </IconButton>
-
-    <Paper
-        sx={{
+    </IconButton> */}
+    <Box sx={{
             position: 'absolute',
             top: '16px',
-            right: '16px',
-            padding: '8px',
+            right: '40px',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-end',
+            flexDirection: 'column',
             gap: '8px',
             color: '#916F5C',
-        }}
-    >
-        <PetsIcon />
+            zIndex: 10,
+        }}>
+
+        {/*Beans*/}
+        <Paper
+            sx={{
+                top: '45px',
+                right: '16px',
+                padding: '8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                bgcolor: '#E4CDB0',
+                color: '#3F1D0E',
+            }}
+        >
+       <PetsIcon sx={{ color: '#A2663C' }} />
         <Typography fontWeight = "bold"> {beans} beans</Typography>
-    </Paper>
+        </Paper>
+
+        {/* choosing songs to play */}
+        <Paper
+            sx={{
+                padding: '4px 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                bgcolor: '#E4CDB0',
+                color: '#3F1D0E',
+            }}
+        >
+        <MusicNoteIcon 
+            sx={{
+                fontSize: '36px',
+                display: 'block',
+                alignSelf: 'center',
+                color: '#A2663C'
+            }}/>
+        <Select
+            variant = "standard"
+            disableUnderline
+            size = "small"
+            value = {selectedSong}
+            onChange = {(event) => setSelectedSong(event.target.value)}
+            disabled = {isBrewing}
+            sx = {{ color: '#916F5C',
+                    fontWeight: 'bold',
+                    display: 'flex',
+                    alignItems: 'center',
+                    '& .MuiSelect-select': {
+                        display: 'flex',
+                        alignItems: 'center',
+                        paddingTop: '8px',
+                        paddingBottom: '8px',
+                    }, 
+                }}
+        >
+        {/* one menu choice for each song in list */}
+            {tracks.map((song) => (
+                <MenuItem key={song.id} value={song.id}>
+                    {song.label}
+                </MenuItem>
+            ))}
+        </Select>   
+        </Paper>
+    </Box>
+    
     <Button
         variant = "contained"
         onClick={onLogout}
         sx={{
-            backgroundColor: '#916F5C',
+            backgroundColor: '#A2663C',
             position: 'absolute',
             bottom: '16px',
             right: '16px',
-            color: '#FFFFFF',
+            color: '#E4CDB0',
             borderRadius: '20px',
             padding: '10px 20px',
+            
             '&:hover': {
-                backgroundColor: '#684B3D',
+                backgroundColor: '#3F1D0E',
             },
         }}
     > <LogoutIcon/>  Logout
@@ -318,13 +383,13 @@ export default function Home({username, token, initialBeans, onLogout}) {
         icon = {<PetsIcon fontSize = "inherit" />}
         onClose = {() => setToast({ ...toast, open: false })}
         sx={{
-            bgcolor: '#916F5C',
-            color: '#FFFFFF',
+            bgcolor: '#ABBF9B',
+            color: '#3F1D0E',
             fontFamily: 'Nunito',
             fontWeight: 'bold',
             borderRadius: '20px',
             boxShadow: '0 4px 12px rgba(63, 29, 14, 0.25)',
-            '& .MuiAlert-icon': { color: '#E6E2D7' },
+            '& .MuiAlert-icon': { color: '#3F1D0E' },
         }}
     >
         {toast.message}

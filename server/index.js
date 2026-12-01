@@ -127,7 +127,7 @@ app.post('/api/sessions', requireAuth, async(req, res) => {
         || typeof completed !== 'boolean') {
         return res.status(400).json({ message: 'Invalid session data.' });
     }
-      const beansEarned = completed ? Math.max(1, Math.floor(duration / 60)) : 0;
+      const beansEarned = completed && duration >= 60 ? Math.floor(duration / 60) : 0;
       const user = await User.findById(req.userId);
       if (!user) {
         return res.status(404).json({message: 'User not found.'})

@@ -80,19 +80,22 @@ export default function Auth({onLogin}) {
             alignItems: 'center',
             justifyContent: 'center',
             padding: '16px',
+            bgcolor: '#A2663C'
         }}>
         
         <Paper sx = {{
             width: '100%',
             maxWidth: '360px',
-            padding: '32px'
+            padding: '32px',
+            bgcolor: '#E4CDB0'
         }}>
         <Typography
             variant= "h2"
             component = "div"
-            sx = {{flexGrow: 1, textAlign: 'center'}}
+            sx = {{flexGrow: 1, textAlign: 'center', fontFamily: "Nunito", color: "#3F1D0E"}}
         >   affoGATO
         </Typography>
+        
         <Typography align="center">
         {/* subtitle that changes with mode */}
         {mode === 'login' ? 'Welcome back!' : 'Create your account'}
@@ -131,6 +134,9 @@ export default function Auth({onLogin}) {
           variant = "contained"
           fullWidth
           disabled = {loading} //disables button when loading => prevent user from sending another request while one is alr loading
+          sx = {{
+            bgcolor: '#3F1D0E'
+          }}
         >
         {loading ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Sign up'}
         </Button>
@@ -139,6 +145,7 @@ export default function Auth({onLogin}) {
         <Button
         fullWidth
         onClick = {() => setMode(mode === 'login' ? 'signup' : 'login')}
+        style = {{color: "#3E2416"}}
         >
         {mode === 'login' ? 'New here? Sign up' : 'Have an account? Log in'}
       </Button>
