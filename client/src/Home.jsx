@@ -34,6 +34,11 @@ const tracks = [
     {id: 'thirdLofi', label: 'Tokyo Lofi', file: "/music/sfx/zephiramusic-tokyo-lofi-604786.mp3"}
 ]
 
+const clamp = (value, max) => {
+    const num = Number(value.replace(/\D/g, ''));
+    return Math.min(num, max);
+};
+
 export default function Home({username, token, initialBeans, onLogout}) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     //user info
@@ -59,7 +64,14 @@ export default function Home({username, token, initialBeans, onLogout}) {
     //initialize + start timer
     const handleBrew = () => {
         const totalTime = hours * 3600 + minutes * 60 + seconds;
-        if (totalTime <= 0) return;  //check if valid time
+        if (totalTime <= 0) {
+            setToast({ open: true, message: 'Set a time first!' });
+            return;  //check if valid time
+        }
+        if (totalTime > 24 * 3600) {
+            setToast({ open: true, message: 'Max brew time is 24 hours.' });
+            return;
+        }
         if (!isMuted) {
             playMusic(selectedSong);
         }
@@ -97,7 +109,7 @@ export default function Home({username, token, initialBeans, onLogout}) {
     const playMusic = (trackId) => {
         const song = tracks.find((track) => track.id === trackId);
         audioRef.current.src = song.file; 
-        audioRef.current.play();
+        audioRef.current.play().catch(() => {});
     }
     const stopMusic = () => {
         audioRef.current.pause();
@@ -106,7 +118,7 @@ export default function Home({username, token, initialBeans, onLogout}) {
     const playDing = () => {
         const ding = new Audio('/music/sfx/freesound_community-microwave-ding-104123.mp3');
         ding.volume = 1.0;
-        ding.play();
+        ding.play().catch(() => {});
     }
 
     const handleComplete = async() => {
@@ -186,14 +198,15 @@ export default function Home({username, token, initialBeans, onLogout}) {
             gap: '12px',
             marginTop: '16px',
         }}>
+            
             <TextField
                 label = "Hours"
                 size = "small"
                 value = {hours}
                 onChange = {(event) => {
-                    setHours(Number(event.target.value.replace(/\D/g, '')))
+                    setHours(clamp(event.target.value, 24))
                 }}
-                slotProps = {{htmlInput: {inputMode: 'numeric', pattern: '[0-9]*'}}}
+                slotProps = {{htmlInput: {inputMode: 'numeric', pattern: '[0-9]*' , maxLength: 2}}}
                 sx = {{width: '90px'}}
                 disabled = {isBrewing}
             >
@@ -203,9 +216,9 @@ export default function Home({username, token, initialBeans, onLogout}) {
                 size = "small"
                 value = {minutes}
                 onChange = {(event) => {
-                    setMinutes(Number(event.target.value.replace(/\D/g, '')))
+                    setMinutes(clamp(event.target.value, 59))
                 }}
-                slotProps = {{htmlInput: {inputMode: 'numeric', pattern: '[0-9]*'}}}
+                slotProps = {{htmlInput: {inputMode: 'numeric', pattern: '[0-9]*',maxLength: 2}}}
                 sx = {{width: '90px'}}
                 disabled = {isBrewing}
             >
@@ -215,9 +228,9 @@ export default function Home({username, token, initialBeans, onLogout}) {
                 size = "small"
                 value = {seconds}
                 onChange = {(event) => {
-                    setSeconds(Number(event.target.value.replace(/\D/g, '')))
+                    setSeconds(clamp(event.target.value, 59))
                 }}
-                slotProps = {{htmlInput: {inputMode: 'numeric', pattern: '[0-9]*'}}}
+                slotProps = {{htmlInput: {inputMode: 'numeric', pattern: '[0-9]*', maxLength: 2}}}
                 sx = {{width: '90px'}}
                 disabled = {isBrewing}
             >
